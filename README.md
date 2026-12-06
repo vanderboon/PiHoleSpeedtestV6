@@ -128,10 +128,13 @@ The tag rules, uninstall form, and full release sequence are in the
 - Pi-hole Core v6 with systemd on an `aarch64`, `armv7l` or `x86_64`
   Debian-family host, such as Raspberry Pi OS 64-bit or 32-bit (`armhf`).
   32-bit ARMv6 boards (Pi 1, Zero, Zero W) are not supported.  The 32-bit
-  `armv7l` path has not yet completed physical Raspberry Pi acceptance;
+  `armv7l` path was verified on a Raspberry Pi 3 Model B; see
+  [32-bit verification](docs/VERIFIED-PI-BASELINE.md#32-bit-armv7l-verification);
 - Pi-hole Web v6.6 or v6.6.1 with its approved sidebar for the sidebar pages;
 - Python 3.9 or newer;
-- the official Ookla CLI at `/usr/bin/speedtest`;
+- the official Ookla CLI at `/usr/bin/speedtest`.  Ookla's apt repository has
+  no Debian 13 (trixie) packages; on trixie, install the
+  [standalone build](docs/CURL-INSTALLATION.md#ookla-cli-on-debian-13-trixie);
 - a regular user account with `sudo` rights.
 
 Docker deployment is not supported in this release; it is planned future work.

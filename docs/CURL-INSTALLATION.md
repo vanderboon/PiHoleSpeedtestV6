@@ -460,6 +460,29 @@ the configured Pi-hole domain and serves the companion through HTTPS on port
 same scheme.  Users with a reverse proxy or nonstandard origin can provide
 their own `--pihole-origin` and `--companion-url` values.
 
+## Ookla CLI on Debian 13 (trixie)
+
+The installer requires the official Ookla CLI at `/usr/bin/speedtest`.  Ookla's
+apt repository publishes no Debian 13 (trixie) packages, so its setup script
+adds a source that fails with `404 Not Found` and `apt-get install speedtest`
+finds nothing.  Remove that source and install Ookla's standalone build for the
+host architecture (`armhf` for `armv7l`, `aarch64`, or `x86_64`):
+
+```bash
+sudo rm -f /etc/apt/sources.list.d/ookla_speedtest-cli.list \
+  /etc/apt/keyrings/ookla_speedtest-cli-archive-keyring.gpg
+arch=armhf   # or aarch64, x86_64
+cd /tmp
+curl -fLO "https://install.speedtest.net/app/cli/ookla-speedtest-1.2.0-linux-${arch}.tgz"
+tar -xzf "ookla-speedtest-1.2.0-linux-${arch}.tgz" speedtest
+sudo install -m 0755 -o root -g root speedtest /usr/bin/speedtest
+rm -f "ookla-speedtest-1.2.0-linux-${arch}.tgz" speedtest
+speedtest --version   # must report "Speedtest by Ookla"
+```
+
+The standalone binary is not updated by `apt`.  Repeat these steps with the
+current version from Ookla's CLI page to upgrade it.
+
 ## Fail-closed checks
 
 Installation refuses to continue unless all of the following are true:

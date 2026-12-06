@@ -226,6 +226,40 @@ download, 102.43 Mbps upload, 8.98 ms latency, and 0.71 ms jitter.  Dashboard
 and timer services were active and enabled, `/api/health` reported 98,635
 measurements, and Pi-hole DNS and blocking remained healthy.
 
+## 32-bit (armv7l) verification
+
+On December 6, 2026 the companion was installed on 32-bit Raspberry Pi OS from
+the `feat/armv7l-support` branch, which adds `armv7l` to the installer's
+architecture gate.  The branch was checked out on the Pi and installed with
+`scripts/install_release.sh`, not from a published release bundle.
+
+| Item | Verified value |
+| --- | --- |
+| Device | Raspberry Pi 3 Model B Rev 1.2 |
+| Architecture | 32-bit ARMv7 (`armv7l`, `armhf` userland) |
+| Operating system | Raspberry Pi OS based on Debian 13 trixie |
+| Kernel | 6.18.60+rpt-rpi-v7 |
+| Official Ookla CLI | 1.2.0.84, `arm-linux-musleabihf` standalone build |
+
+Ookla's apt repository has no trixie packages, so the standalone `armhf`
+build was installed as described in
+[the curl workflow](CURL-INSTALLATION.md#ookla-cli-on-debian-13-trixie).
+
+- The installer accepted `armv7l`, built the virtual environment, and reported
+  `PI-HOLE SPEEDTEST INSTALLATION PASSED` with a healthy dashboard.
+- The collection timer recorded exactly one measurement in each of four
+  consecutive quarter-hour slots (12:30, 12:45, 13:00 and 13:15 local time),
+  including the timer's randomized start delay.
+- A data-preserving uninstall and reinstall kept the existing history; new
+  measurement IDs continued from the preserved database.
+- The sidebar adapter installed over native HTTPS.  Embedding then required
+  the separate strict-CSP wrapper fix, because this Pi-hole's default policy is
+  `script-src 'self'`.
+
+Results were about 94 Mbps in both directions.  That is the Pi 3 Model B's
+10/100 Ethernet limit, not the connection's speed, so this board can confirm
+collection and reachability but cannot measure links faster than 100 Mbps.
+
 ## Live sidebar and current approved baseline
 
 The version-gated Pi-hole Web v6.6 adapter was subsequently installed through
