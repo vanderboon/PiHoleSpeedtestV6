@@ -119,10 +119,17 @@ def _page(
     The iframe source is plain HTML, so the dashboard loads even when
     Pi-hole's Content-Security-Policy refuses inline scripts.  The inline
     script only redirects noncanonical origins; where it is refused the
-    canonical origin still works.
+    canonical origin still works.  The frame URL carries Pi-hole's web
+    theme so the dashboard can match it.
     """
     safe_title = html.escape(title, quote=True)
-    safe_source = html.escape(f"{companion_url}/?embed=1#{view}", quote=True)
+    # Pi-hole's Lua fills in its web theme when it serves the page, so the
+    # dashboard can match it without any client-side script.
+    safe_source = (
+        html.escape(f"{companion_url}/?embed=1&theme=", quote=True)
+        + "<?=pihole.webtheme().name?>"
+        + html.escape(f"#{view}", quote=True)
+    )
     safe_origin = (
         json.dumps(pihole_origin)
         .replace("<", "\\u003c")

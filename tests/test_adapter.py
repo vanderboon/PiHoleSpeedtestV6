@@ -52,18 +52,19 @@ class AdapterTests(unittest.TestCase):
             self.sidebar.read_text(encoding="utf-8"),
         )
         self.assertIn(
-            "?embed=1#overview",
+            "?embed=1&amp;theme=<?=pihole.webtheme().name?>#overview",
             (self.root / "speedtest.lp").read_text(encoding="utf-8"),
         )
         self.assertIn(
-            "?embed=1#setup",
+            "?embed=1&amp;theme=<?=pihole.webtheme().name?>#setup",
             (self.root / "speedtest-setup.lp").read_text(encoding="utf-8"),
         )
         overview = (self.root / "speedtest.lp").read_text(encoding="utf-8")
         # Pi-hole's strict CSP (script-src 'self') refuses inline scripts, so
         # the frame source must be plain HTML rather than set by a script.
         self.assertIn(
-            '\n                    src="http://pihole.example.test:8765/?embed=1#overview"',
+            '\n                    src="http://pihole.example.test:8765/?embed=1'
+            '&amp;theme=<?=pihole.webtheme().name?>#overview"',
             overview,
         )
         self.assertNotIn("data-src", overview)
@@ -183,7 +184,11 @@ class AdapterTests(unittest.TestCase):
                     "canonicalOrigin\n                + window.location.pathname",
                     page,
                 )
-                self.assertIn('\n                    src="https://pi.hole:8765/?embed=1#', page)
+                self.assertIn(
+                    '\n                    src="https://pi.hole:8765/?embed=1'
+                    '&amp;theme=<?=pihole.webtheme().name?>#',
+                    page,
+                )
                 self.assertNotIn("frame.src", page)
 
     def test_default_https_port_is_normalized_to_prevent_redirect_loop(self):
