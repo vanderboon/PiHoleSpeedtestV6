@@ -125,8 +125,10 @@ The tag rules, uninstall form, and full release sequence are in the
 
 ## Supported environment
 
-- Pi-hole Core v6 with systemd on an `aarch64` or `x86_64` Debian-family host,
-  such as Raspberry Pi OS 64-bit;
+- Pi-hole Core v6 with systemd on an `aarch64`, `armv7l` or `x86_64`
+  Debian-family host, such as Raspberry Pi OS 64-bit or 32-bit (`armhf`).
+  32-bit ARMv6 boards (Pi 1, Zero, Zero W) are not supported.  The 32-bit
+  `armv7l` path has not yet completed physical Raspberry Pi acceptance;
 - Pi-hole Web v6.6 or v6.6.1 with its approved sidebar for the sidebar pages;
 - Python 3.9 or newer;
 - the official Ookla CLI at `/usr/bin/speedtest`;
