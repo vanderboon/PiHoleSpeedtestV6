@@ -6,6 +6,13 @@ import unittest
 from importlib.resources import files
 
 
+
+def lcars_palette(styles):
+    """Return the default (LCARS) :root palette block."""
+    match = re.search(r"\n:root \{\n  --pihole-font-family.*?\n\}", styles, re.DOTALL)
+    assert match is not None, "default LCARS palette not found"
+    return match.group(0)
+
 class WebAssetTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node.js is needed to run chart logic")
     def test_chart_uses_slots_manual_start_and_legacy_completion_without_losing_gaps(self):
@@ -99,12 +106,14 @@ assert.equal(results.loneBar, 56);
                 "fonts", f"antonio-v19-latin-{weight}.woff2"
             ).read_bytes()
             self.assertTrue(font.startswith(b"wOF2"), weight)
-        self.assertIn('--pihole-font-family: Antonio, Oswald', styles)
-        self.assertIn('font-family: var(--pihole-font-family)', styles)
+        default_palette = lcars_palette(styles)
+        self.assertIn('--pihole-font-family: Antonio, Oswald', default_palette)
+        self.assertIn('--font-family: var(--pihole-font-family);', default_palette)
+        self.assertIn('font-family: var(--font-family);', styles)
         self.assertEqual(styles.count('@font-face'), 3)
-        self.assertIn("const PIHOLE_FONT_STACK", script)
-        self.assertIn('context.font = `400 12px ${PIHOLE_FONT_STACK}`', script)
-        self.assertIn('context.font = `400 11px ${PIHOLE_FONT_STACK}`', script)
+        self.assertIn('const fontFamily = themeValue("--font-family");', script)
+        self.assertIn('context.font = `400 12px ${fontFamily}`', script)
+        self.assertIn('context.font = `400 11px ${fontFamily}`', script)
         self.assertIn("await document.fonts.ready", script)
 
     def test_titles_match_pihole_dashboard_without_changing_labels_or_buttons(self):
@@ -112,8 +121,12 @@ assert.equal(results.loneBar, 56);
         styles = web.joinpath("styles.css").read_text(encoding="utf-8")
         page = web.joinpath("index.html").read_text(encoding="utf-8")
 
+        default_palette = lcars_palette(styles)
+        self.assertIn("--heading: #a9bbcc;", default_palette)
+        self.assertIn("--heading-transform: uppercase;", default_palette)
         heading_rule = re.search(
-            r"([^{}]+)\{\s*color: #a9bbcc;\s*text-transform: uppercase;\s*\}",
+            r"([^{}]+)\{\s*color: var\(--heading\);\s*"
+            r"text-transform: var\(--heading-transform\);\s*\}",
             styles,
         )
         self.assertIsNotNone(heading_rule)
@@ -130,6 +143,61 @@ assert.equal(results.loneBar, 56);
         self.assertIn("<h2>Recent measurements</h2>", page)
         self.assertIn("Run speed test now", page)
         self.assertIn("<span>Download</span>", page)
+
+    def test_lcars_remains_the_default_palette(self):
+        web = files("pihole_speedtest").joinpath("web")
+        styles = web.joinpath("styles.css").read_text(encoding="utf-8")
+        palette = lcars_palette(styles)
+        for declaration in (
+            "--text: #e8eef5;",
+            "--page-bg: #0b1118;",
+            "--accent: #66c2ff;",
+            "--surface: rgb(16 25 35 / 88%);",
+            "--chart-grid: #263747;",
+            "--chart-label: #8fa4b8;",
+            "--series-download: #66c2ff;",
+            "--series-jitter: #c792ea;",
+        ):
+            self.assertIn(declaration, palette)
+
+    def test_pihole_light_and_dark_palettes_cover_every_themed_color(self):
+        web = files("pihole_speedtest").joinpath("web")
+        styles = web.joinpath("styles.css").read_text(encoding="utf-8")
+        used = set(re.findall(r"var\((--[a-z-]+)\)", styles)) - {
+            "--metric-accent", "--metric-border", "--metric-start", "--metric-end",
+            "--pihole-font-family",
+        }
+        declared = set(re.findall(r"(--[a-z-]+):", lcars_palette(styles)))
+        self.assertLessEqual(used, declared)
+        for theme in ("pihole-light", "pihole-dark"):
+            with self.subTest(theme=theme):
+                block = re.search(
+                    r':root\[data-theme="%s"\] \{(.*?)\n\}' % theme, styles, re.DOTALL
+                )
+                self.assertIsNotNone(block)
+                for name in ("--text", "--surface", "--canvas-bg", "--chart-grid"):
+                    self.assertIn(f"{name}:", block.group(1))
+
+    def test_theme_script_loads_before_paint_and_maps_pihole_themes(self):
+        web = files("pihole_speedtest").joinpath("web")
+        page = web.joinpath("index.html").read_text(encoding="utf-8")
+        theme = web.joinpath("theme.js").read_text(encoding="utf-8")
+        head = page.split("</head>", 1)[0]
+        self.assertIn('<script src="/theme.js"></script>', head)
+        for name, mode in (
+            ("default-auto", "auto"),
+            ("default-light", "light"),
+            ("default-dark", "dark"),
+            ("default-darker", "dark"),
+            ("high-contrast", "light"),
+            ("high-contrast-dark", "dark"),
+        ):
+            self.assertIn(f'"{name}": "{mode}"', theme)
+        self.assertIn('root.dataset.theme = "lcars"', theme)
+        self.assertIn("(prefers-color-scheme: dark)", theme)
+        script = web.joinpath("app.js").read_text(encoding="utf-8")
+        self.assertIn('window.addEventListener("pihole-speedtest-theme"', script)
+        self.assertNotRegex(script, r'color: "#[0-9a-fA-F]{6}"')
 
     def test_single_measurement_chart_has_visible_point(self):
         script = (

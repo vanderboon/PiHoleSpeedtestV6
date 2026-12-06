@@ -11,8 +11,11 @@ const chartStates = new Map();
 const DEFAULT_CHART_WINDOW_MS = 24 * 60 * 60 * 1000;
 const BAR_GROUP_GAP_PX = 2;
 const BAR_GROUP_MAX_WIDTH_PX = 56;
-const PIHOLE_FONT_STACK = 'Antonio, Oswald, "Myriad Pro Cond", "Roboto Condensed", '
-  + '"Futura Condensed", "Helvetica Condensed", "Arial Narrow", sans-serif';
+
+// Chart colors and font come from the active theme's CSS variables.
+function themeValue(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
 
 function requestedView() {
   return window.location.hash === "#setup" ? "setup" : "overview";
@@ -214,9 +217,11 @@ function drawChart(records, options) {
     ? xForTimestamp(timestamp)
     : padding.left + chartWidth * index / Math.max(plottedRecords.length - 1, 1));
   chartStates.set(options.canvasId, { records: plottedRecords, options, padding, chartWidth, chartHeight, xPositions });
-  context.strokeStyle = "#263747";
-  context.fillStyle = "#8fa4b8";
-  context.font = `400 12px ${PIHOLE_FONT_STACK}`;
+  const fontFamily = themeValue("--font-family");
+  const labelColor = themeValue("--chart-label");
+  context.strokeStyle = themeValue("--chart-grid");
+  context.fillStyle = labelColor;
+  context.font = `400 12px ${fontFamily}`;
   context.lineWidth = 1;
   for (let line = 0; line <= 4; line += 1) {
     const y = padding.top + chartHeight * line / 4;
@@ -225,14 +230,14 @@ function drawChart(records, options) {
   }
 
   const timeTicks = chartTimeTicks(timeline, chartWidth);
-  context.fillStyle = "#8fa4b8";
-  context.font = `400 11px ${PIHOLE_FONT_STACK}`;
+  context.fillStyle = labelColor;
+  context.font = `400 11px ${fontFamily}`;
   timeTicks.forEach((timestamp) => {
     const label = formatAxisTime(timestamp);
     const x = xForTimestamp(timestamp);
-    context.strokeStyle = "#202d39";
+    context.strokeStyle = themeValue("--chart-grid-minor");
     context.beginPath(); context.moveTo(x, padding.top); context.lineTo(x, padding.top + chartHeight); context.stroke();
-    context.fillStyle = "#8fa4b8";
+    context.fillStyle = labelColor;
     context.textAlign = "center";
     context.fillText(label, x, height - 7);
   });
@@ -285,13 +290,13 @@ function renderCharts() {
   const records = visibleRecords();
   drawChart(records, { canvasId: "history-chart", tooltipId: "history-tooltip", noteId: "chart-note", minimumMaximum: 10,
     series: [
-      { field: "download_mbps", label: "Download", unit: "Mbps", color: "#66c2ff" },
-      { field: "upload_mbps", label: "Upload", unit: "Mbps", color: "#62d49d" },
+      { field: "download_mbps", label: "Download", unit: "Mbps", color: themeValue("--series-download") },
+      { field: "upload_mbps", label: "Upload", unit: "Mbps", color: themeValue("--series-upload") },
     ] });
   drawChart(records, { canvasId: "latency-chart", tooltipId: "latency-tooltip", noteId: "latency-chart-note", minimumMaximum: 10,
     series: [
-      { field: "latency_ms", label: "Latency", unit: "ms", color: "#ffb86b" },
-      { field: "jitter_ms", label: "Jitter", unit: "ms", color: "#c792ea" },
+      { field: "latency_ms", label: "Latency", unit: "ms", color: themeValue("--series-latency") },
+      { field: "jitter_ms", label: "Jitter", unit: "ms", color: themeValue("--series-jitter") },
     ] });
 }
 
@@ -518,5 +523,6 @@ async function load() {
   }
 }
 
+window.addEventListener("pihole-speedtest-theme", () => renderCharts());
 window.addEventListener("resize", () => { window.clearTimeout(window.__resizeTimer); window.__resizeTimer = window.setTimeout(renderCharts, 120); });
 installControls(); load();
