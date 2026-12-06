@@ -106,6 +106,25 @@ noncanonical origin then shows a frame refused by `frame-ancestors` instead of
 redirecting.  Recovery still accepts checksums recorded for the earlier
 wrapper layout, so adapters installed by older releases can be reconciled.
 
+### Theme matching
+
+The wrapper's iframe URL carries Pi-hole's web theme as `?theme=<name>`.
+Pi-hole's Lua fills it in when it serves the page
+(`<?=pihole.webtheme().name?>`), so no browser script is involved.  The
+dashboard's `theme.js` runs in its `<head>` before the first paint and maps
+the name to a palette:
+
+| Pi-hole theme | Dashboard palette |
+| --- | --- |
+| `default-light`, `high-contrast` | Pi-hole light |
+| `default-dark`, `default-darker`, `high-contrast-dark` | Pi-hole dark |
+| `default-auto` | Pi-hole light or dark from `prefers-color-scheme`, updated live |
+| `lcars`, missing, or unknown | LCARS (the approved baseline) |
+
+All colours and the font come from CSS variables, with the LCARS values as the
+default, and the charts read the same variables.  Opening the dashboard
+directly on port 8765 keeps LCARS unless `?theme=` is given.
+
 Pi-hole's CSP may omit a `frame-src` directive.  In that case, `default-src`
 is the browser fallback and a companion service on another port is blocked.
 The guarded adapter installer preserves the existing policy and adds only the

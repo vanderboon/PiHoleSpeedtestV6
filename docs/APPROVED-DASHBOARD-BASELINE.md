@@ -83,6 +83,11 @@ changes to Pi-hole Core, Web, FTL, configuration, or data.
 - apply horizontal time-axis zoom without rescaling the y-axis;
 - support zoom controls, mouse-wheel zoom, and horizontal drag navigation;
 - keep series names and colors identifiable through local legends;
+- keep the LCARS look as the default palette.  Proposed, pending owner
+  approval: when embedded in Pi-hole, follow Pi-hole's default, high-contrast,
+  and auto web themes with Pi-hole-style light and dark palettes (see
+  [theme matching](PIHOLE-V6-ADAPTER.md#theme-matching)).  Layout, labels,
+  controls, and chart behaviour are unchanged in every palette;
 - show the measurement time and chart-series values when a user points to a
   chart measurement;
 - render a visible point when only one measurement exists.

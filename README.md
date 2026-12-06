@@ -44,6 +44,12 @@ requires confirmation and creates a verified database backup first.
 The sidebar integration is optional.  The dashboard remains available on its
 own port, and uninstall preserves measurements and settings for a later install.
 
+**Themes:** Inside Pi-hole, the dashboard follows Pi-hole's web theme: the
+default light, dark, darker, auto, and high-contrast themes use a Pi-hole-style
+palette and font, and the auto theme follows the device's light or dark
+setting.  Pi-hole's LCARS theme, and the dashboard opened directly on its own
+port, keep the LCARS look shown above.
+
 ## Quick install
 
 Run as a regular user with `sudo` rights on the Pi-hole host:
