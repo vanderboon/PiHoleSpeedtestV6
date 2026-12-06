@@ -6,7 +6,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from pihole_speedtest.adapter import AdapterError, install_adapter, remove_adapter
+from pihole_speedtest.adapter import (
+    AdapterError,
+    _legacy_page,
+    install_adapter,
+    remove_adapter,
+)
 from pihole_speedtest.adapter_reconcile import inspect_restored, prepare, recover
 from pihole_speedtest.pihole_headers import allow_companion_frame
 
@@ -246,3 +251,27 @@ class ReconciliationTests(unittest.TestCase):
         state.write_text(state.read_text() + "unexpected=change\n")
         with self.assertRaisesRegex(AdapterError, "outside reconciliation"):
             recover(*self.args, **self.options)
+
+
+class LegacyWrapperReconciliationTests(ReconciliationTests):
+    """Rerun every reconciliation case against evidence from v1.0.7 adapters.
+
+    Those adapters installed the inline-script wrapper page, so recovery must
+    still accept its recorded checksums after the strict-CSP page change.
+    """
+
+    def setUp(self):
+        with patch("pihole_speedtest.adapter._page", _legacy_page):
+            super().setUp()
+
+    def test_legacy_wrapper_evidence_is_used(self):
+        manifest = json.loads(self.old.read_text())
+        legacy = _legacy_page(
+            "Speedtest Overview", self.url, self.origin, "overview"
+        )
+        self.assertEqual(
+            manifest["created"][0]["sha256"],
+            hashlib.sha256(legacy.encode()).hexdigest(),
+        )
+        self.assertIn("frame.src = frame.dataset.src", legacy)
+        self.check()

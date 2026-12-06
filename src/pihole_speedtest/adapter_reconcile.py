@@ -19,6 +19,7 @@ from .adapter import (
     DONATE_ANCHOR,
     SUPPORTED_WEB_VERSIONS,
     AdapterError,
+    _legacy_page,
     _page,
     _sha256,
     _sidebar_entry,
@@ -189,16 +190,20 @@ def _verify_evidence(path: Path, manifest: dict, uid: int) -> None:
         DONATE_ANCHOR, _sidebar_entry(manifest["companion_url"]) + DONATE_ANCHOR
     )
     companion, origin = manifest["companion_url"], manifest["pihole_origin"]
-    expected = [
-        patched,
-        _page("Speedtest Overview", companion, origin, "overview"),
-        _page("Speedtest Setup", companion, origin, "setup"),
-    ]
     recorded = [
         manifest["sidebar"]["installed_sha256"],
         *[entry["sha256"] for entry in manifest["created"]],
     ]
-    if [hashlib.sha256(text.encode()).hexdigest() for text in expected] != recorded:
+    # Adapters installed before the strict-CSP fix used the legacy wrapper.
+    for render in (_page, _legacy_page):
+        expected = [
+            patched,
+            render("Speedtest Overview", companion, origin, "overview"),
+            render("Speedtest Setup", companion, origin, "setup"),
+        ]
+        if [hashlib.sha256(text.encode()).hexdigest() for text in expected] == recorded:
+            break
+    else:
         raise AdapterError("historical installed checksums are internally inconsistent")
     for name in ("install-manifest.before.txt", "collection-manifest.before.txt"):
         snapshot = read_state(path.with_name(name), uid)

@@ -114,6 +114,75 @@ def _page(
     pihole_origin: str,
     view: str,
 ) -> str:
+    """Render a wrapper page that works under Pi-hole's strict CSP.
+
+    The iframe source is plain HTML, so the dashboard loads even when
+    Pi-hole's Content-Security-Policy refuses inline scripts.  The inline
+    script only redirects noncanonical origins; where it is refused the
+    canonical origin still works.
+    """
+    safe_title = html.escape(title, quote=True)
+    safe_source = html.escape(f"{companion_url}/?embed=1#{view}", quote=True)
+    safe_origin = (
+        json.dumps(pihole_origin)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+    )
+    return f"""<?
+mg.include('scripts/lua/header_authenticated.lp','r')
+?>
+<script>
+    (() => {{
+        const canonicalOrigin = {safe_origin};
+        if (window.location.origin !== canonicalOrigin) {{
+            window.location.replace(
+                canonicalOrigin
+                + window.location.pathname
+                + window.location.search
+                + window.location.hash
+            );
+        }}
+    }})();
+</script>
+<div class="page-header">
+    <h1>{safe_title}</h1>
+    <small>Ramrattan Network Tools companion service</small>
+</div>
+<div class="row">
+    <div class="col-md-12">
+        <div class="box">
+            <div class="box-body" style="padding: 0; overflow: hidden;">
+                <iframe
+                    id="pihole-speedtest-frame"
+                    title="{safe_title}"
+                    src="{safe_source}"
+                    style="display: block; width: 100%; min-height: 1200px; border: 0;"
+                    loading="eager"
+                    referrerpolicy="no-referrer"
+                ></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+<? mg.include('scripts/lua/footer.lp','r')?>
+"""
+
+
+
+def _legacy_page(
+    title: str,
+    companion_url: str,
+    pihole_origin: str,
+    view: str,
+) -> str:
+    """Render the v1.0.7-and-earlier wrapper page.
+
+    That page set the iframe source from an inline script, which Pi-hole
+    releases with a strict ``script-src 'self'`` policy refuse, leaving the
+    frame blank.  It is kept only so recovery can verify the checksums of
+    adapters that earlier releases installed.
+    """
     safe_title = html.escape(title, quote=True)
     safe_source = html.escape(f"{companion_url}/?embed=1#{view}", quote=True)
     safe_origin = (
