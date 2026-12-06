@@ -92,9 +92,19 @@ explicitly.
 HTTP-only Pi-hole installations retain an HTTP companion and HTTP wrapper.
 When Pi-hole has native HTTPS, the configured HTTPS origin is canonical.  The
 Overview and Setup wrappers redirect HTTP IP addresses, old bookmarks, and
-other noncanonical origins to that HTTPS origin before loading the iframe.
-This supports both installation types without allowing an insecure HTTP parent
-through the companion's strict `frame-ancestors` policy.
+other noncanonical origins to that canonical origin.  This supports both
+installation types without allowing an insecure HTTP parent through the
+companion's strict `frame-ancestors` policy.
+
+The iframe `src` is plain HTML in the wrapper; no script is needed to load the
+dashboard.  Earlier wrappers set it from an inline script, which Pi-hole
+releases whose default policy is `script-src 'self'` (without
+`'unsafe-inline'`) refuse, leaving the frame blank.  The redirect is still an
+inline script, so under that strict policy it does not run: open the Overview
+and Setup pages at the canonical origin the installer reports.  A
+noncanonical origin then shows a frame refused by `frame-ancestors` instead of
+redirecting.  Recovery still accepts checksums recorded for the earlier
+wrapper layout, so adapters installed by older releases can be reconciled.
 
 Pi-hole's CSP may omit a `frame-src` directive.  In that case, `default-src`
 is the browser fallback and a companion service on another port is blocked.
