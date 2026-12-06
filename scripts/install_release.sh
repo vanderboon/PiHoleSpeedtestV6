@@ -60,7 +60,8 @@ done
 
 architecture="$(uname -m)"
 case "$architecture" in
-  aarch64|x86_64) ;;
+  # armv7l: 32-bit Raspberry Pi OS (armhf) on a Pi 2 v1.2, 3, 4 or Zero 2 W.
+  aarch64|armv7l|x86_64) ;;
   *) echo "STOP: Unsupported architecture: $architecture" >&2; exit 1 ;;
 esac
 

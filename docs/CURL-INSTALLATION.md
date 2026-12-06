@@ -465,7 +465,7 @@ their own `--pihole-origin` and `--companion-url` values.
 Installation refuses to continue unless all of the following are true:
 
 - the release bundle checksum and source marker match;
-- the architecture is `aarch64` or `x86_64`;
+- the architecture is `aarch64`, `armv7l` (32-bit Raspberry Pi OS) or `x86_64`;
 - Python 3.9 or newer is available;
 - Pi-hole Core v6 is installed;
 - the official Ookla CLI is installed at `/usr/bin/speedtest`;

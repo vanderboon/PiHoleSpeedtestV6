@@ -55,6 +55,40 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn('--expected-commit "$installed_commit"', bootstrap)
         self.assertNotIn('--expected-commit "$source_commit"', bootstrap)
 
+    def run_architecture_gate(self, machine):
+        """Run the installer's real architecture check with a fake uname."""
+        installer = self.read(INSTALLER)
+        match = re.search(
+            r'^architecture="\$\(uname -m\)"\n.*?^esac\n',
+            installer,
+            re.MULTILINE | re.DOTALL,
+        )
+        self.assertIsNotNone(match, "architecture gate not found")
+        script = (
+            f'uname() {{ echo "{machine}"; }}\n'
+            + match.group(0)
+            + 'echo "accepted $architecture"\n'
+        )
+        return subprocess.run(
+            ["bash", "-c", script], capture_output=True, text=True, check=False
+        )
+
+    def test_installer_accepts_supported_architectures(self):
+        for machine in ("aarch64", "armv7l", "x86_64"):
+            with self.subTest(machine=machine):
+                result = self.run_architecture_gate(machine)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"accepted {machine}", result.stdout)
+
+    def test_installer_refuses_unsupported_architectures(self):
+        for machine in ("armv6l", "i686", "riscv64"):
+            with self.subTest(machine=machine):
+                result = self.run_architecture_gate(machine)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(
+                    f"Unsupported architecture: {machine}", result.stderr
+                )
+
     def test_install_fails_closed_and_keeps_adapter_separate(self):
         installer = self.read(INSTALLER)
 
